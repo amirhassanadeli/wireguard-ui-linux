@@ -11,6 +11,9 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "wireguard-gui" / "tunnels"
 NAME_PATTERN = re.compile(r"^[a-zA-Z0-9_=+.-]{1,15}$")
+BACKGROUND = "#202124"
+SURFACE = "#2c2e33"
+FOREGROUND = "#eceff4"
 
 
 def save_config(name, contents):
@@ -40,17 +43,23 @@ class WireGuardApp(tk.Tk):
         self.minsize(700, 450)
         self.busy = False
         self.selected_name = None
-        self.configure(bg="#f4f6f9")
+        self.configure(bg=BACKGROUND)
+        self.option_add("*Dialog.background", BACKGROUND)
+        self.option_add("*Dialog.msg.foreground", FOREGROUND)
         style = ttk.Style(self)
         style.theme_use("clam")
-        style.configure("TButton", padding=(12, 8))
+        style.configure("TButton", padding=(12, 8), background="#3a3d43", foreground=FOREGROUND, borderwidth=0)
+        style.map("TButton", background=[("active", "#4b4f57"), ("disabled", "#292b2f")],
+                  foreground=[("disabled", "#858a93")])
         style.configure("Accent.TButton", padding=(18, 9), background="#1669c1", foreground="white")
         style.map("Accent.TButton", background=[("active", "#11549b"), ("disabled", "#aab6c3")])
-        style.configure("TFrame", background="#f4f6f9")
-        style.configure("TLabel", background="#f4f6f9", font=("TkDefaultFont", 10))
+        style.configure("TFrame", background=BACKGROUND)
+        style.configure("TLabel", background=BACKGROUND, foreground=FOREGROUND, font=("TkDefaultFont", 10))
+        style.configure("TEntry", fieldbackground=SURFACE, foreground=FOREGROUND, insertcolor=FOREGROUND)
+        style.configure("TSeparator", background="#4a4d53")
         style.configure("Title.TLabel", font=("TkDefaultFont", 19, "bold"))
         style.configure("Header.TLabel", font=("TkDefaultFont", 15, "bold"))
-        style.configure("Status.TLabel", foreground="#526170")
+        style.configure("Status.TLabel", foreground="#aeb6c2")
         self.build_ui()
         self.refresh_list()
         self.refresh_status()
@@ -66,6 +75,7 @@ class WireGuardApp(tk.Tk):
         sidebar.pack_propagate(False)
         ttk.Label(sidebar, text="Tunnels", style="Header.TLabel").pack(anchor="w", pady=(0, 8))
         self.tunnels = tk.Listbox(sidebar, font=("TkDefaultFont", 11), relief="flat", borderwidth=0,
+                                  background=SURFACE, foreground=FOREGROUND, selectforeground="white",
                                   selectbackground="#1669c1", activestyle="none", exportselection=False)
         self.tunnels.pack(fill="both", expand=True)
         self.tunnels.bind("<<ListboxSelect>>", self.selection_changed)
@@ -79,7 +89,7 @@ class WireGuardApp(tk.Tk):
         self.name_label.pack(anchor="w")
         self.status_label = ttk.Label(details, text="", style="Status.TLabel")
         self.status_label.pack(anchor="w", pady=(6, 16))
-        self.toggle_button = tk.Canvas(details, width=52, height=28, highlightthickness=0, bg="#f4f6f9", cursor="hand2")
+        self.toggle_button = tk.Canvas(details, width=52, height=28, highlightthickness=0, bg=BACKGROUND, cursor="hand2")
         self.toggle_button.pack(anchor="w")
         self.toggle_button.bind("<Button-1>", lambda event: self.toggle())
         self.toggle_button.bind("<space>", lambda event: self.toggle())
@@ -91,7 +101,8 @@ class WireGuardApp(tk.Tk):
         self.edit_button.pack(side="left")
         self.delete_button = ttk.Button(buttons, text="Delete", command=self.delete_config)
         self.delete_button.pack(side="left", padx=8)
-        self.details = tk.Text(details, wrap="word", relief="flat", background="#ffffff", padx=12, pady=12,
+        self.details = tk.Text(details, wrap="word", relief="flat", background=SURFACE, foreground=FOREGROUND,
+                               selectbackground="#49688c", padx=12, pady=12,
                                font=("TkFixedFont", 10), state="disabled")
         self.details.pack(fill="both", expand=True)
         self.footer = ttk.Label(root, text="", style="Status.TLabel")
@@ -199,14 +210,16 @@ class WireGuardApp(tk.Tk):
         window = tk.Toplevel(self)
         window.title("Edit " + name)
         window.geometry("650x500")
+        window.configure(bg=BACKGROUND)
         name_frame = ttk.Frame(window, padding=(12, 12, 12, 0))
         name_frame.pack(fill="x")
         ttk.Label(name_frame, text="Name:").pack(side="left", padx=(0, 8))
         name_entry = ttk.Entry(name_frame)
         name_entry.insert(0, name)
         name_entry.pack(side="left", fill="x", expand=True)
-        editor = tk.Text(window, wrap="none", font=("TkFixedFont", 11), undo=True)
-        editor.pack(fill="both", expand=True, padx=12, pady=12)
+        editor = tk.Text(window, wrap="none", font=("TkFixedFont", 11), undo=True,
+                         background=SURFACE, foreground=FOREGROUND, insertbackground=FOREGROUND,
+                         selectbackground="#49688c", relief="flat")
         editor.insert("1.0", content)
         def save():
             if self.active(name):
@@ -228,7 +241,8 @@ class WireGuardApp(tk.Tk):
                 return
             window.destroy()
             self.refresh_list(new_name)
-        ttk.Button(window, text="Save", command=save).pack(pady=(0, 12))
+        ttk.Button(window, text="Save", command=save).pack(side="bottom", pady=(0, 12))
+        editor.pack(fill="both", expand=True, padx=12, pady=12)
 
     def delete_config(self):
         name = self.selected()
